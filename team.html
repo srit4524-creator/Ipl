@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+  <title>IPL Auction — Team</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --dark:#060d1f;--dark2:#0d1526;--dark3:#111e35;
+      --gold:#FFD700;
+      --font-d:'Bebas Neue',sans-serif;
+      --font-u:'Rajdhani',sans-serif;
+      --font-t:'Orbitron',monospace;
+    }
+    html,body{height:100%;font-family:var(--font-u);background:var(--dark);color:#fff;overflow-x:hidden;}
+    button{font-family:var(--font-u);cursor:pointer;border:none;outline:none;}
+    input{font-family:var(--font-u);outline:none;}
+    ::-webkit-scrollbar{width:3px;}
+    ::-webkit-scrollbar-thumb{background:#333;border-radius:2px;}
+
+    @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    @keyframes scaleIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+    @keyframes pricePop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+    @keyframes soldAnim{0%{opacity:0;transform:scale(.4) rotate(-15deg)}70%{transform:scale(1.1) rotate(3deg)}100%{opacity:1;transform:scale(1) rotate(-4deg)}}
+
+    /* SETUP */
+    #setupScreen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#0d1a3a,#050810);padding:24px;gap:18px;}
+    .s-logo{font-family:var(--font-d);font-size:52px;color:var(--gold);letter-spacing:6px;}
+    .s-sub{color:#4b5563;font-size:11px;letter-spacing:5px;margin-top:-14px;}
+    .s-card{background:#0d1117;border:1px solid #1f2937;border-radius:20px;padding:28px 22px;width:100%;max-width:360px;}
+    .s-label{font-size:10px;color:#6b7280;letter-spacing:3px;font-weight:700;margin-bottom:6px;display:block;}
+    .s-input{width:100%;padding:13px 14px;background:#161b22;border:1px solid #30363d;border-radius:10px;color:#fff;font-size:14px;margin-bottom:14px;transition:border .2s;}
+    .s-input:focus{border-color:var(--gold);}
+    .s-btn{width:100%;padding:16px;background:linear-gradient(135deg,#b8860b,#FFD700);border-radius:12px;font-family:var(--font-d);font-size:24px;letter-spacing:4px;color:#000;cursor:pointer;}
+
+    /* SELECT */
+    #selectScreen{display:none;min-height:100vh;background:var(--dark);}
+    .sel-head{background:linear-gradient(180deg,#0d1526,transparent);padding:18px;text-align:center;border-bottom:1px solid #1a2540;}
+    .sel-sub{font-family:var(--font-d);font-size:13px;color:#6b7280;letter-spacing:5px;}
+    .sel-title{font-family:var(--font-d);font-size:38px;color:var(--gold);letter-spacing:4px;}
+
+    .carousel-wrap{display:flex;flex-direction:column;align-items:center;padding:28px 16px 24px;gap:22px;}
+    .carousel-row{display:flex;align-items:center;justify-content:center;gap:0;width:100%;}
+    .car-btn{width:46px;height:46px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:50%;color:#fff;font-size:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .car-btn:disabled{opacity:.2;cursor:not-allowed;}
+
+    .team-showcase{
+      flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:10px;min-height:210px;position:relative;
+    }
+    .showcase-logo{width:160px;height:160px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,255,255,.25));transition:all .3s;}
+    .showcase-emoji{font-size:110px;filter:drop-shadow(0 0 24px rgba(255,255,255,.25));}
+    .taken-badge{
+      position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      background:rgba(0,0,0,.75);border-radius:50%;width:160px;height:160px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    }
+    .taken-icon{font-size:32px;}
+    .taken-lbl{font-family:var(--font-d);font-size:16px;color:#ef4444;letter-spacing:2px;}
+
+    .team-name-box{text-align:center;}
+    .tnb-id{font-family:var(--font-d);font-size:54px;letter-spacing:3px;}
+    .tnb-name{font-size:13px;color:#9ca3af;margin-top:-4px;}
+    .tnb-purse{font-family:var(--font-t);font-size:13px;color:var(--gold);margin-top:8px;}
+    .tnb-status{font-size:12px;font-weight:700;margin-top:6px;}
+
+    .dots{display:flex;gap:8px;}
+    .dot{width:8px;height:8px;border-radius:50%;background:#1f2937;cursor:pointer;transition:all .25s;}
+    .dot.active{background:var(--gold);transform:scale(1.4);}
+    .dot.taken{background:#ef4444;}
+    .dot.mine{background:#4ade80;}
+
+    .cont-btn{
+      width:260px;padding:18px 0;
+      background:linear-gradient(135deg,#bf360c,#ff5722);
+      border-radius:14px;font-family:var(--font-d);font-size:28px;letter-spacing:4px;color:#fff;
+      box-shadow:0 8px 25px rgba(255,87,34,.35);transition:all .2s;
+    }
+    .cont-btn:disabled{background:#1f2937;color:#374151;box-shadow:none;cursor:not-allowed;}
+    .cont-btn:not(:disabled):active{transform:scale(.97);}
+
+    /* BIDDING */
+    #biddingScreen{display:none;min-height:100vh;background:var(--dark);flex-direction:column;}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:var(--dark2);border-bottom:1px solid #1a2540;position:sticky;top:0;z-index:50;}
+    .back-btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#fff;padding:7px 14px;border-radius:8px;font-size:12px;font-weight:700;}
+    .purse-box{text-align:right;}
+    .purse-lbl{font-size:9px;color:#6b7280;letter-spacing:3px;}
+    .purse-val{font-family:var(--font-t);font-size:17px;color:var(--gold);}
+
+    .my-strip{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid #1a2540;}
+    .my-strip-logo{width:48px;height:48px;object-fit:contain;}
+    .my-strip-id{font-family:var(--font-d);font-size:30px;letter-spacing:2px;}
+    .my-strip-name{font-size:11px;color:#9ca3af;}
+    .live-pill{margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(255,23,68,.1);border:1px solid #ff1744;padding:5px 11px;border-radius:4px;}
+    .live-dot{width:7px;height:7px;background:#ff1744;border-radius:50%;animation:pulse 1s infinite;}
+    .live-lbl{font-size:10px;color:#ff1744;font-weight:700;letter-spacing:2px;}
+
+    /* Player card */
+    .player-card{margin:12px 14px 0;background:var(--dark2);border:1px solid #1f2937;border-radius:14px;overflow:hidden;animation:fadeUp .35s ease;}
+    .pc-head{background:linear-gradient(135deg,#0d1a35,#162035);padding:16px;text-align:center;}
+    .pc-name{font-family:var(--font-d);font-size:30px;letter-spacing:2px;}
+    .pc-meta{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;}
+    .role-pill{padding:3px 13px;border-radius:20px;font-size:11px;font-weight:700;color:#000;}
+    .pc-nat{color:#6b7280;font-size:12px;}
+    .pc-base{display:flex;justify-content:space-between;padding:9px 14px;border-top:1px solid #1a2540;background:rgba(255,215,0,.04);}
+    .pc-base-lbl{font-size:11px;color:#6b7280;letter-spacing:2px;}
+    .pc-base-val{font-family:var(--font-t);font-size:13px;color:var(--gold);}
+
+    /* Bid section */
+    .bid-section{margin:10px 14px;background:var(--dark2);border:1px solid #1f2937;border-radius:14px;padding:16px;text-align:center;}
+    .bs-lbl{font-size:10px;color:#6b7280;letter-spacing:4px;margin-bottom:10px;}
+    .bs-team-logo{width:68px;height:68px;object-fit:contain;}
+    .bs-team-emoji{font-size:54px;}
+    .bs-team-id{font-family:var(--font-d);font-size:26px;letter-spacing:3px;margin-top:4px;}
+    .bs-amount{font-family:var(--font-t);font-size:38px;color:var(--gold);letter-spacing:2px;}
+    .bs-status{font-size:13px;font-weight:700;margin-top:8px;}
+    .bs-status.lead{color:#4ade80;}
+    .bs-status.out{color:#fb923c;}
+    .bs-status.wait{color:#6b7280;}
+
+    /* Main bid button */
+    .bid-btn-row{padding:10px 14px 0;}
+    .bid-btn{
+      width:100%;padding:18px 0;border-radius:14px;
+      font-family:var(--font-d);font-size:28px;letter-spacing:4px;color:#fff;
+      transition:all .15s;
+    }
+    .bid-btn.fire{background:linear-gradient(135deg,#bf360c,#ff5722);box-shadow:0 6px 22px rgba(255,87,34,.4);}
+    .bid-btn.green{background:linear-gradient(135deg,#1b5e20,#2e7d32);box-shadow:0 6px 22px rgba(46,125,50,.4);}
+    .bid-btn:disabled{background:#1f2937;color:#374151;box-shadow:none;cursor:not-allowed;}
+    .bid-btn:not(:disabled):active{transform:scale(.97);}
+
+    /* Tabs */
+    .tabs{display:flex;border-bottom:1px solid #1a2540;margin:12px 14px 0;}
+    .tab{flex:1;padding:10px 0;font-size:11px;font-weight:700;letter-spacing:2px;background:transparent;color:#6b7280;border-bottom:2px solid transparent;transition:all .2s;}
+    .tab.on{color:var(--gold);border-bottom-color:var(--gold);}
+    .tab-body{padding:12px 14px;max-height:220px;overflow-y:auto;}
+
+    .sq-row{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;background:var(--dark3);border-radius:8px;margin-bottom:6px;}
+    .sq-name{font-size:13px;font-weight:700;}
+    .sq-role{font-size:10px;color:#6b7280;margin-top:1px;}
+    .sq-price{font-family:var(--font-t);font-size:12px;color:var(--gold);}
+    .empty{color:#374151;font-size:13px;text-align:center;padding:18px 0;}
+
+    /* Wait */
+    .wait{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px;gap:12px;}
+    .wait-icon{font-size:62px;animation:pulse 2s infinite;}
+    .wait-txt{font-family:var(--font-d);font-size:20px;color:#374151;letter-spacing:4px;text-align:center;}
+
+    /* Sold overlay */
+    #soldOv{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:200;backdrop-filter:blur(8px);flex-direction:column;gap:14px;padding:24px;}
+    .sold-stamp{font-family:var(--font-d);font-size:70px;color:#ff1744;border:5px solid #ff1744;padding:8px 34px;border-radius:6px;transform:rotate(-5deg);animation:soldAnim .5s cubic-bezier(.36,1.6,.4,1) forwards;}
+    .sold-det{text-align:center;animation:fadeUp .4s .3s ease both;}
+    .sold-p{font-family:var(--font-d);font-size:32px;color:#fff;letter-spacing:2px;}
+    .sold-to{font-size:10px;color:#6b7280;letter-spacing:3px;margin:8px 0 4px;}
+    .sold-t{font-family:var(--font-d);font-size:24px;letter-spacing:3px;}
+    .sold-pr{font-family:var(--font-t);font-size:20px;color:var(--gold);margin-top:6px;}
+    .sold-you{color:#4ade80;font-size:13px;font-weight:700;margin-top:8px;}
+    .tap{color:#374151;font-size:11px;margin-top:14px;}
+
+    #flashOv{position:fixed;inset:0;pointer-events:none;z-index:300;background:rgba(74,222,128,.2);opacity:0;transition:opacity .1s;}
+  </style>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="js/players.js"></script>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setupScreen">
+  <div class="s-logo">🏏 IPL</div>
+  <div class="s-sub">AUCTION 2025</div>
+  <div class="s-card">
+    <label class="s-label">DATABASE URL</label>
+    <input class="s-input" id="t_dbUrl" placeholder="https://your-project-rtdb.firebaseio.com"/>
+    <label class="s-label">API KEY</label>
+    <input class="s-input" id="t_apiKey" placeholder="AIzaSy..."/>
+    <button class="s-btn" onclick="initTeam()">JOIN AUCTION →</button>
+  </div>
+</div>
+
+<!-- SELECT -->
+<div id="selectScreen">
+  <div class="sel-head">
+    <div class="sel-sub">IPL AUCTION 2025</div>
+    <div class="sel-title">SELECT TEAM</div>
+  </div>
+  <div class="carousel-wrap">
+    <div class="carousel-row">
+      <button class="car-btn" id="prevBtn" onclick="prevT()">‹</button>
+      <div class="team-showcase" id="showcase"></div>
+      <button class="car-btn" id="nextBtn" onclick="nextT()">›</button>
+    </div>
+    <div class="team-name-box" id="nameBox"></div>
+    <div class="dots" id="dotsRow"></div>
+    <button class="cont-btn" id="contBtn" onclick="confirmTeam()" disabled>Continue</button>
+  </div>
+</div>
+
+<!-- BIDDING -->
+<div id="biddingScreen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goBack()">← Back</button>
+    <div class="purse-box">
+      <div class="purse-lbl">REMAINING PURSE</div>
+      <div class="purse-val" id="purseVal">₹80 Cr</div>
+    </div>
+  </div>
+  <div class="my-strip" id="myStrip"></div>
+  <div id="auctionArea"></div>
+  <div class="tabs">
+    <button class="tab on" id="tabS" onclick="switchTab('squad')">MY SQUAD</button>
+    <button class="tab"    id="tabP" onclick="switchTab('purse')">ALL PURSES</button>
+  </div>
+  <div class="tab-body" id="tabBody"></div>
+</div>
+
+<!-- Sold overlay -->
+<div id="soldOv" onclick="this.style.display='none'">
+  <div class="sold-stamp">SOLD!</div>
+  <div class="sold-det" id="soldDet"></div>
+  <div class="tap">tap to dismiss</div>
+</div>
+<div id="flashOv"></div>
+
+<script>
+let db, myTeam=null, curIdx=0, curAuction=null;
+let soldPlayers=[], teamPurses={}, takenTeams={}, activeTab='squad';
+TEAMS.forEach(t=>teamPurses[t.id]=PURSE_LAKHS);
+
+// logo helper — uses t.logo (online URL) first, falls back to emoji
+function logoHTML(t,sz=60){
+  const src = t.logo || `images/teams/${t.id.toLowerCase()}.png`;
+  return `<img src="${src}"
+    style="width:${sz}px;height:${sz}px;object-fit:contain;"
+    onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"/>
+    <span style="display:none;font-size:${Math.round(sz*.55)}px">${t.emoji}</span>`;
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  const s=localStorage.getItem('ipl_fb_config');
+  if(s){try{const c=JSON.parse(s);document.getElementById('t_dbUrl').value=c.databaseURL||'';document.getElementById('t_apiKey').value=c.apiKey||'';}catch(e){}}
+});
+
+function initTeam(){
+  const url=document.getElementById('t_dbUrl').value.trim();
+  const key=document.getElementById('t_apiKey').value.trim();
+  if(!url){alert('Enter Database URL');return;}
+  try{
+    if(!firebase.apps.length)firebase.initializeApp({databaseURL:url,apiKey:key});
+    db=firebase.database();
+    document.getElementById('setupScreen').style.display='none';
+    document.getElementById('selectScreen').style.display='block';
+    renderCarousel();
+    listen();
+  }catch(e){alert('Error: '+e.message);}
+}
+
+/* ── CAROUSEL ── */
+function renderCarousel(){renderShowcase();renderDots();renderNameBox();}
+
+function renderShowcase(){
+  const t=TEAMS[curIdx];
+  const taken=takenTeams[t.id]&&takenTeams[t.id]!==myTeam;
+  document.getElementById('showcase').innerHTML=`
+    <div style="position:relative;display:inline-block;">
+      ${logoHTML(t,150)}
+      ${taken?`<div class="taken-badge"><span class="taken-icon">🔒</span><div class="taken-lbl">TAKEN</div></div>`:''}
+    </div>
+  `;
+  document.getElementById('showcase').style.opacity=taken?.5:1;
+  document.getElementById('prevBtn').disabled=curIdx===0;
+  document.getElementById('nextBtn').disabled=curIdx===TEAMS.length-1;
+  const cb=document.getElementById('contBtn');
+  cb.disabled=taken;
+  cb.textContent=myTeam===t.id?'Resume Bidding':'Continue';
+}
+
+function renderDots(){
+  document.getElementById('dotsRow').innerHTML=TEAMS.map((t,i)=>{
+    const taken=takenTeams[t.id]&&takenTeams[t.id]!==myTeam;
+    const mine=t.id===myTeam;
+    return `<div class="dot ${i===curIdx?'active':''} ${taken?'taken':''} ${mine?'mine':''}" onclick="jumpTo(${i})"></div>`;
+  }).join('');
+}
+
+function renderNameBox(){
+  const t=TEAMS[curIdx];
+  const taken=takenTeams[t.id]&&takenTeams[t.id]!==myTeam;
+  const mine=t.id===myTeam;
+  document.getElementById('nameBox').innerHTML=`
+    <div class="tnb-id" style="color:${t.color}">${t.id}</div>
+    <div class="tnb-name">${t.name}</div>
+    <div class="tnb-purse">💰 ₹${((teamPurses[t.id]||PURSE_LAKHS)/100).toFixed(1)} Cr</div>
+    ${taken?'<div class="tnb-status" style="color:#ef4444">🔒 ALREADY TAKEN</div>':''}
+    ${mine?'<div class="tnb-status" style="color:#4ade80">✓ YOUR TEAM</div>':''}
+  `;
+}
+
+function prevT(){if(curIdx>0){curIdx--;renderCarousel();}}
+function nextT(){if(curIdx<TEAMS.length-1){curIdx++;renderCarousel();}}
+function jumpTo(i){curIdx=i;renderCarousel();}
+
+// swipe
+let tx=0;
+document.addEventListener('touchstart',e=>tx=e.touches[0].clientX);
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx;
+  if(Math.abs(dx)<40)return;
+  if(dx<0&&curIdx<TEAMS.length-1){curIdx++;renderCarousel();}
+  if(dx>0&&curIdx>0){curIdx--;renderCarousel();}
+});
+
+function confirmTeam(){
+  const t=TEAMS[curIdx];
+  if(takenTeams[t.id]&&takenTeams[t.id]!==myTeam)return;
+  if(myTeam&&myTeam!==t.id)db.ref(`takenTeams/${myTeam}`).remove();
+  myTeam=t.id;
+  db.ref(`takenTeams/${t.id}`).set(true);
+  showBidding();
+}
+
+function goBack(){
+  document.getElementById('biddingScreen').style.display='none';
+  document.getElementById('selectScreen').style.display='block';
+  renderCarousel();
+}
+
+/* ── BIDDING ── */
+function showBidding(){
+  document.getElementById('selectScreen').style.display='none';
+  document.getElementById('biddingScreen').style.display='flex';
+  renderStrip();
+  updatePurse();
+  renderTab();
+  if(curAuction)renderAuction(curAuction);
+  else renderWait();
+}
+
+function renderStrip(){
+  if(!myTeam)return;
+  const t=TEAMS.find(x=>x.id===myTeam);
+  document.getElementById('myStrip').innerHTML=`
+    ${logoHTML(t,48)}
+    <div style="margin-left:12px">
+      <div class="my-strip-id" style="color:${t.color}">${t.id}</div>
+      <div class="my-strip-name">${t.name}</div>
+    </div>
+    <div class="live-pill">
+      <div class="live-dot"></div>
+      <span class="live-lbl">LIVE</span>
+    </div>
+  `;
+}
+
+function updatePurse(){
+  if(!myTeam)return;
+  const p=teamPurses[myTeam]??PURSE_LAKHS;
+  document.getElementById('purseVal').textContent=`₹${(p/100).toFixed(1)} Cr`;
+}
+
+function renderAuction(d){
+  if(!d||d.phase==='idle'){renderWait();return;}
+  if(d.phase==='bidding'){renderBidding(d);}
+}
+
+function renderWait(){
+  document.getElementById('auctionArea').innerHTML=`
+    <div class="wait">
+      <div class="wait-icon">⏳</div>
+      <div class="wait-txt">WAITING FOR NEXT PLAYER</div>
+    </div>`;
+}
+
+function renderBidding(d){
+  const rm=ROLE_META[d.role]||{color:'#fff',icon:'🏏'};
+  const bt=d.team?TEAMS.find(x=>x.id===d.team):null;
+  const next=(d.price||0)+10;
+  const purse=teamPurses[myTeam]??PURSE_LAKHS;
+  const canBid=myTeam&&purse>=next;
+  const lead=d.team===myTeam;
+
+  let stat='';
+  if(lead)      stat='<div class="bs-status lead">✅ YOU ARE HIGHEST BIDDER!</div>';
+  else if(d.team)stat=`<div class="bs-status out">⚡ ${bt?.name||d.team} IS LEADING</div>`;
+  else          stat='<div class="bs-status wait">No bids yet — be first!</div>';
+
+  document.getElementById('auctionArea').innerHTML=`
+    <div class="player-card">
+      <div class="pc-head">
+        <div class="pc-name">${d.name||''}</div>
+        <div class="pc-meta">
+          <span class="role-pill" style="background:${rm.color}">${d.role||''}</span>
+          <span class="pc-nat">${d.nat||''}</span>
+        </div>
+      </div>
+      <div class="pc-base">
+        <span class="pc-base-lbl">BASE PRICE</span>
+        <span class="pc-base-val">${fmt(d.base||d.price||0)}</span>
+      </div>
+    </div>
+    <div class="bid-section">
+      <div class="bs-lbl">CURRENT BID</div>
+      ${bt?`<div style="display:flex;flex-direction:column;align-items:center;gap:4px">${logoHTML(bt,68)}<div class="bs-team-id" style="color:${bt.color}">${bt.id}</div></div>`
+          :`<div style="height:44px"></div><div style="font-family:var(--font-d);font-size:20px;color:#374151;letter-spacing:3px">NO BIDS YET</div>`}
+      <div class="bs-amount">${fmt(d.price||0)}</div>
+      ${stat}
+    </div>
+    <div class="bid-btn-row">
+      <button class="bid-btn ${lead?'green':'fire'}" onclick="placeBid()" ${canBid?'':'disabled'}>
+        ${canBid?`BID → ${fmt(next)}`:'WAITING...'}
+      </button>
+    </div>
+  `;
+}
+
+function placeBid(){
+  if(!myTeam||!curAuction||curAuction.phase!=='bidding')return;
+  const np=(curAuction.price||0)+10;
+  if((teamPurses[myTeam]||PURSE_LAKHS)<np){alert('Not enough purse!');return;}
+  db.ref('auction').update({price:np,team:myTeam});
+  const f=document.getElementById('flashOv');
+  f.style.opacity='1';setTimeout(()=>f.style.opacity='0',300);
+}
+
+/* ── TABS ── */
+function switchTab(t){
+  activeTab=t;
+  document.getElementById('tabS').className='tab'+(t==='squad'?' on':'');
+  document.getElementById('tabP').className='tab'+(t==='purse'?' on':'');
+  renderTab();
+}
+
+function renderTab(){
+  const el=document.getElementById('tabBody');
+  if(activeTab==='squad'){
+    const mine=soldPlayers.filter(p=>p.soldTeam===myTeam);
+    if(!mine.length){el.innerHTML='<div class="empty">No players yet</div>';return;}
+    el.innerHTML=mine.map(sp=>{
+      const rm=ROLE_META[sp.role]||{color:'#fff',icon:'🏏'};
+      return `<div class="sq-row"><div><div class="sq-name">${sp.name}</div><div class="sq-role">${rm.icon} ${sp.role}</div></div><div class="sq-price">${fmt(sp.soldPrice)}</div></div>`;
+    }).join('');
+  } else {
+    el.innerHTML=TEAMS.map(t=>`
+      <div class="sq-row">
+        <div style="display:flex;align-items:center;gap:10px">${logoHTML(t,32)}<div><div style="font-size:13px;font-weight:700;color:${t.color}">${t.id}</div><div style="font-size:10px;color:#6b7280">${soldPlayers.filter(p=>p.soldTeam===t.id).length} players</div></div></div>
+        <div class="sq-price">${fmt(teamPurses[t.id]??PURSE_LAKHS)}</div>
+      </div>`).join('');
+  }
+}
+
+/* ── SOLD ── */
+function showSold(d){
+  const t=d.team?TEAMS.find(x=>x.id===d.team):null;
+  const me=d.team===myTeam;
+  document.getElementById('soldDet').innerHTML=`
+    <div class="sold-p">${d.name||''}</div>
+    <div class="sold-to">SOLD TO</div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px">${t?logoHTML(t,48):''}<div class="sold-t" style="color:${t?.color||'#fff'}">${t?.name||d.team}</div></div>
+    <div class="sold-pr">${fmt(d.price||0)}</div>
+    ${me?'<div class="sold-you">🎉 YOU WON THIS PLAYER!</div>':''}
+  `;
+  document.getElementById('soldOv').style.display='flex';
+  setTimeout(()=>document.getElementById('soldOv').style.display='none',4500);
+}
+
+/* ── FIREBASE ── */
+function listen(){
+  db.ref('takenTeams').on('value',snap=>{
+    takenTeams=snap.val()||{};
+    renderDots();
+    if(document.getElementById('selectScreen').style.display!=='none'){renderShowcase();renderNameBox();}
+  });
+  db.ref('auction').on('value',snap=>{
+    const d=snap.val();
+    const prev=curAuction;
+    curAuction=d;
+    if(!d)return;
+    if(d.phase==='sold'&&prev?.phase==='bidding')showSold(d);
+    if(document.getElementById('biddingScreen').style.display!=='none')renderAuction(d);
+  });
+  db.ref('sold').on('value',snap=>{
+    soldPlayers=snap.val()?Object.values(snap.val()):[];
+    renderTab();
+  });
+  db.ref('purses').on('value',snap=>{
+    if(snap.val()){teamPurses=snap.val();updatePurse();renderTab();if(document.getElementById('selectScreen').style.display!=='none')renderNameBox();}
+  });
+}
+</script>
+</body>
+</html>
